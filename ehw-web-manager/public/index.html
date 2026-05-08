@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EHW Enterprise Control Center</title>
+    <!-- Use 98.css for the authentic Retro Windows 95/98 Enterprise aesthetic -->
+    <link rel="stylesheet" href="https://unpkg.com/98.css">
+    <style>
+        body {
+            background-color: #c0c0c0; /* Gray desktop background requested by CEO */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Pixelated MS Sans Serif', Arial;
+        }
+
+        .main-window {
+            width: 800px;
+            max-width: 95vw;
+        }
+
+        .content-area {
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .sidebar {
+            width: 200px;
+        }
+
+        .main-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .terminal {
+            background-color: black;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            height: 300px;
+            padding: 10px;
+            overflow-y: scroll;
+            border: inset 2px #fff;
+            box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+        }
+
+        .terminal p {
+            margin: 2px 0;
+        }
+
+        #start-btn {
+            font-size: 16px;
+            padding: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="window main-window">
+    <div class="title-bar">
+        <div class="title-bar-text">EHW Virtual Machine Manager - Enterprise Edition v1.0</div>
+        <div class="title-bar-controls">
+            <button aria-label="Minimize"></button>
+            <button aria-label="Maximize"></button>
+            <button aria-label="Close"></button>
+        </div>
+    </div>
+    <div class="window-body">
+
+        <menu role="tablist">
+            <li role="tab" aria-selected="true"><a href="#tabs">Dashboard</a></li>
+            <li role="tab"><a href="#tabs">Hardware</a></li>
+            <li role="tab"><a href="#tabs">Settings</a></li>
+        </menu>
+
+        <div class="content-area">
+            <div class="sidebar">
+                <fieldset>
+                    <legend>Virtual Machines</legend>
+                    <div class="field-row">
+                        <input id="radio1" type="radio" name="vms" checked>
+                        <label for="radio1">Arch Linux (x86_64)</label>
+                    </div>
+                    <div class="field-row">
+                        <input id="radio2" type="radio" name="vms" disabled>
+                        <label for="radio2">Windows NT 4.0</label>
+                    </div>
+                    <div class="field-row">
+                        <input id="radio3" type="radio" name="vms" disabled>
+                        <label for="radio3">Solaris OS</label>
+                    </div>
+                </fieldset>
+
+                <fieldset style="margin-top: 10px;">
+                    <legend>System Specs</legend>
+                    <p style="margin: 4px 0;"><strong>CPU:</strong> 60,000 Cores</p>
+                    <p style="margin: 4px 0;"><strong>RAM:</strong> 20 TB VRAM</p>
+                    <p style="margin: 4px 0;"><strong>TPU:</strong> 70 Clusters</p>
+                    <p style="margin: 4px 0;"><strong>LPU:</strong> 50 Nodes</p>
+                    <p style="margin: 4px 0;"><strong>DSK:</strong> 50 PB NVMe</p>
+                </fieldset>
+            </div>
+
+            <div class="main-panel">
+                <div style="text-align: right;">
+                    <button id="start-btn">▶ Start Virtual Machine</button>
+                </div>
+
+                <div class="terminal" id="terminal-output">
+                    <p>EHW Hypervisor Standby...</p>
+                    <p>Waiting for START_VM signal.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div class="status-bar">
+        <p class="status-bar-field">Status: Offline</p>
+        <p class="status-bar-field">Host: bare-metal</p>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
