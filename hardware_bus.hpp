@@ -5,7 +5,10 @@ typedef unsigned char uint8_t;
 
 enum PinID {
     PIN_POWER_GOOD = 1,
-    PIN_SYS_CLK = 2
+    PIN_SYS_CLK = 2,
+    PIN_MEM_READ = 3,
+    PIN_MEM_WRITE = 4,
+    PIN_STORAGE_IO = 5
 };
 
 struct HardwareSignal {
