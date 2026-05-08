@@ -4,6 +4,7 @@ typedef unsigned char uint8_t;
 typedef unsigned int uint32_t;
 
 #include "hardware_bus.hpp"
+#include "x86_decoder.hpp"
 
 struct EHW_CoreMatrix {
     uint64_t instruction_pointer[60000];
@@ -21,11 +22,13 @@ struct EHW_CoreMatrix {
     }
 
     void batch_tick_cores(uint32_t delta_cycles) {
+        // While processing we execute delta_cycles steps per core.
         #pragma clang loop vectorize(enable)
         for (int i = 0; i < 60000; ++i) {
-            instruction_pointer[i] += delta_cycles;
             if (core_state[i] == 1) {
-                registers_rax[i] += delta_cycles;
+                for (uint32_t cycle = 0; cycle < delta_cycles; ++cycle) {
+                    decode_and_execute(&instruction_pointer[i], &registers_rax[i]);
+                }
             }
         }
         // Memory barrier to prevent Clang from optimizing away the updates

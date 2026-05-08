@@ -6,6 +6,7 @@
 #include "lpu_node.hpp"
 #include "mmu_vram.hpp"
 #include "nvme_storage.hpp"
+#include "vmm_manager.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -59,7 +60,24 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     bus.subscribe(EHW_MMU::handle_signal);
     bus.subscribe(EHW_NVMeController::handle_signal);
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW HYPERVISOR: 60k Cores, TPUs/LPUs, 20TB VRAM, 50PB NVMe Online. ZYKLUS START...\r\n");
+    EHW_VirtualMachine vmm;
+    vmm.allocated_cores = 60000;
+    vmm.allocated_ram_mb = 20 * 1024 * 1024; // 20TB in MB
+
+    // Manual string copy since we don't have standard library strcpy
+    const char* bios = "OVMF.fd";
+    for (int i = 0; i < 8; ++i) {
+        vmm.bios_path[i] = bios[i];
+    }
+
+    vmm.load_bios_into_mmu(vmm.bios_path);
+
+    for (int i = 0; i < 60000; ++i) {
+        global_core_matrix.instruction_pointer[i] = 0xFFFFFFF0;
+        global_core_matrix.core_state[i] = 1;
+    }
+
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: VM Configured. BIOS Loaded. Booting x86_64 Cores...\r\n");
 
     psu.turn_on();
 
