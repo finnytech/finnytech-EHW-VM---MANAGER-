@@ -2,6 +2,8 @@
 #include "hardware_bus.hpp"
 #include "psu.hpp"
 #include "clock_gen.hpp"
+#include "tpu_cluster.hpp"
+#include "lpu_node.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -24,18 +26,28 @@ struct EFI_SYSTEM_TABLE {
 static EHW_CoreMatrix global_core_matrix;
 EHW_CoreMatrix* EHW_CoreMatrix::global_instance = nullptr;
 
+static EHW_TPUCluster global_tpu_cluster;
+EHW_TPUCluster* EHW_TPUCluster::global_instance = nullptr;
+
+static EHW_LPUNode global_lpu_node;
+EHW_LPUNode* EHW_LPUNode::global_instance = nullptr;
+
 extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     (void)ImageHandle; // Unused
 
     EHW_CoreMatrix::global_instance = &global_core_matrix;
+    EHW_TPUCluster::global_instance = &global_tpu_cluster;
+    EHW_LPUNode::global_instance = &global_lpu_node;
 
     MainboardBus bus;
     PSU psu(&bus);
     ClockGenerator clock(&bus);
 
     bus.subscribe(EHW_CoreMatrix::handle_signal);
+    bus.subscribe(EHW_TPUCluster::handle_signal);
+    bus.subscribe(EHW_LPUNode::handle_signal);
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW GOD-TIER HYPERVISOR: 60,000 Cores in BSS. Initiating Sync...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW HYPERVISOR: 60k Cores, 70 TPUs, 50 LPUs Online. System Sync...\r\n");
 
     psu.turn_on();
 
