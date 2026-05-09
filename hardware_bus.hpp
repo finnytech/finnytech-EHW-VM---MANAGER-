@@ -8,12 +8,15 @@ enum PinID {
     PIN_SYS_CLK = 2,
     PIN_MEM_READ = 3,
     PIN_MEM_WRITE = 4,
-    PIN_STORAGE_IO = 5
+    PIN_STORAGE_IO = 5,
+    PIN_HARDWARE_INTERRUPT = 6
 };
 
 struct HardwareSignal {
     uint32_t source_id;
+    uint32_t target_id;
     uint32_t pin_id;
+    uint32_t payload;
     float voltage;
     uint8_t state;
 };
