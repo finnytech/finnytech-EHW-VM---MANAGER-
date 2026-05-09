@@ -9,7 +9,9 @@ enum PinID {
     PIN_MEM_READ = 3,
     PIN_MEM_WRITE = 4,
     PIN_STORAGE_IO = 5,
-    PIN_HARDWARE_INTERRUPT = 6
+    PIN_HARDWARE_INTERRUPT = 6,
+    PIN_NET_TX = 7,
+    PIN_NET_RX = 8
 };
 
 struct HardwareSignal {

@@ -24,7 +24,11 @@ struct EHW_USB_Controller {
     MainboardBus* bus;
     static EHW_USB_Controller* global_instance;
 
-    EHW_USB_Controller(MainboardBus* b) : kb_head(0), kb_tail(0), mouse_head(0), mouse_tail(0), bus(b) {}
+    EHW_USB_Controller() : kb_head(0), kb_tail(0), mouse_head(0), mouse_tail(0), bus(nullptr) {}
+
+    void connect_bus(MainboardBus* b) {
+        bus = b;
+    }
 
     void inject_keypress(uint8_t scancode) {
         kb_buffer[kb_head++] = scancode; // Relies on 256 uint8 overflow wrapping

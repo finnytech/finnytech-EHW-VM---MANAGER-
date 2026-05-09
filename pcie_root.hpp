@@ -26,6 +26,14 @@ struct EHW_PCIe_Root {
             }
         }
 
+        // We simulate the Virtio-Net Network Adapter at Bus 0, Device 2, Function 0
+        if (bus == 0 && device == 2 && function == 0) {
+            if (offset == 0x00) {
+                // Return Vendor ID (0x1AF4) and Device ID (0x1000) combined into 32 bits
+                return 0x10001AF4;
+            }
+        }
+
         // Return all 1s (0xFFFFFFFF) for unpopulated devices to signify "No Device Present"
         return 0xFFFFFFFF;
     }
