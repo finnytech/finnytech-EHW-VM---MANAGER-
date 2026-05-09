@@ -4,13 +4,17 @@ typedef unsigned char uint8_t;
 typedef unsigned int uint32_t;
 
 #include "hardware_bus.hpp"
-#include "x86_decoder.hpp"
+#include "vmcs.hpp"
+#include "vmexit_handler.hpp"
+
+// Forward declare the decoder to break the include cycle
+void decode_and_execute(struct EHW_CoreMatrix* core, int core_index);
 
 struct EHW_CoreMatrix {
-    uint64_t instruction_pointer[60000];
     uint8_t core_state[60000];
     uint64_t registers_rax[60000];
     uint8_t pending_irq[60000];
+    EHW_VMCS vmcs[60000];
 
     static EHW_CoreMatrix* global_instance;
 
@@ -19,6 +23,7 @@ struct EHW_CoreMatrix {
             pending_irq[i] = 0;
             // Ensure cores start halted until properly awakened via ACPI INIT/SIPI or Broadcast
             core_state[i] = 0;
+            vmcs[i].guest_rip = 0xFFFFFFF0;
         }
     }
 
@@ -55,7 +60,7 @@ struct EHW_CoreMatrix {
             // Execution logic
             if (core_state[i] == 1) {
                 for (uint32_t cycle = 0; cycle < delta_cycles; ++cycle) {
-                    decode_and_execute(&instruction_pointer[i], &registers_rax[i]);
+                    decode_and_execute(this, i);
                 }
             }
         }
@@ -63,3 +68,38 @@ struct EHW_CoreMatrix {
         asm volatile("" : : : "memory");
     }
 };
+
+// Implement handle_vmexit inline here so it sees EHW_CoreMatrix definition
+inline void handle_vmexit(uint32_t exit_reason, uint64_t exit_qualification, EHW_CoreMatrix* core, int core_index) {
+    if (!core) return;
+
+    // Process the VMEXIT in VMX Root mode
+    switch (exit_reason) {
+        case EXIT_REASON_CPUID:
+            // Simulate returning FinnyTech Hypervisor signature
+            core->registers_rax[core_index] = 0x46696E6E; // "Finn"
+            core->vmcs[core_index].guest_rip += 2; // CPUID is 2 bytes
+            break;
+
+        case EXIT_REASON_HLT:
+            // Guest executed HLT (0xF4). Put core into halt state and advance RIP
+            core->core_state[core_index] = 0;
+            core->vmcs[core_index].guest_rip += 1;
+            break;
+
+        case EXIT_REASON_IO_INSTRUCTION:
+            // Simulate Port I/O trap
+            core->vmcs[core_index].guest_rip += 1; // Simplification
+            break;
+
+        default:
+            // Unknown exit, just advance RIP to prevent infinite VMEXIT loop
+            core->vmcs[core_index].guest_rip += 1;
+            break;
+    }
+
+    // Silence warning about unused qualification stub
+    (void)exit_qualification;
+}
+
+#include "x86_decoder.hpp"

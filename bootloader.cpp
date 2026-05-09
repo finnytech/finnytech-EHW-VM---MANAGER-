@@ -93,7 +93,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     vmm.load_bios_into_mmu(vmm.bios_path);
 
     for (int i = 0; i < 60000; ++i) {
-        global_core_matrix.instruction_pointer[i] = 0xFFFFFFF0;
+        global_core_matrix.vmcs[i].guest_rip = 0xFFFFFFF0;
         // Start halted, core 0 will wake up others or a broadcast will wake them up
     }
 
