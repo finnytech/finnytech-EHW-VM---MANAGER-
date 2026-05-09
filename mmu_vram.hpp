@@ -9,6 +9,7 @@ typedef unsigned int uint32_t;
 struct EHW_MMU {
     void* page_directory_l1[512]; // Sparse pointer array for 1st level page tables
     uint8_t simulated_rom[1024];  // Small buffer to simulate mapped BIOS payload
+    uint8_t acpi_ram[1024 * 512]; // 512KB reserved for ACPI tables at 0x000E0000
 
     static EHW_MMU* global_instance;
 
@@ -18,6 +19,9 @@ struct EHW_MMU {
         }
         for (int i = 0; i < 1024; ++i) {
             simulated_rom[i] = 0x90; // Default to NOP
+        }
+        for (int i = 0; i < (1024 * 512); ++i) {
+            acpi_ram[i] = 0x00;
         }
     }
 
@@ -29,10 +33,20 @@ struct EHW_MMU {
         }
     }
 
+    void write_acpi_byte(uint64_t address, uint8_t value) {
+        if (address >= 0x000E0000 && address < 0x000E0000 + (1024 * 512)) {
+            acpi_ram[address - 0x000E0000] = value;
+        }
+    }
+
     uint8_t fetch_byte(uint64_t address) {
         // If the address is within our simulated reset vector range
         if (address >= 0xFFFFFFF0 && address < 0xFFFFFFF0 + 1024) {
             return simulated_rom[address - 0xFFFFFFF0];
+        }
+        // If it's in the ACPI range
+        if (address >= 0x000E0000 && address < 0x000E0000 + (1024 * 512)) {
+            return acpi_ram[address - 0x000E0000];
         }
         return 0x90; // Fallback NOP
     }
