@@ -110,8 +110,16 @@
             </div>
 
             <div class="main-panel">
+                <fieldset style="margin-bottom: 10px;">
+                    <legend>Payload Bridge</legend>
+                    <div class="field-row">
+                        <label for="payload-upload">Mount BIOS/ISO File:</label>
+                        <input id="payload-upload" type="file" accept=".fd,.iso" style="flex-grow: 1;">
+                    </div>
+                </fieldset>
+
                 <div style="text-align: right;">
-                    <button id="start-btn">▶ Start Virtual Machine</button>
+                    <button id="start-btn">▶ Mount & Start VM</button>
                 </div>
 
                 <div class="terminal" id="terminal-output">

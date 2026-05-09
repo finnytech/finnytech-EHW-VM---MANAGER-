@@ -8,6 +8,7 @@ typedef unsigned int uint32_t;
 
 struct EHW_MMU {
     void* page_directory_l1[512]; // Sparse pointer array for 1st level page tables
+    uint8_t simulated_rom[1024];  // Small buffer to simulate mapped BIOS payload
 
     static EHW_MMU* global_instance;
 
@@ -15,6 +16,25 @@ struct EHW_MMU {
         for (int i = 0; i < 512; ++i) {
             page_directory_l1[i] = nullptr;
         }
+        for (int i = 0; i < 1024; ++i) {
+            simulated_rom[i] = 0x90; // Default to NOP
+        }
+    }
+
+    void load_binary_payload(const uint8_t* payload, uint32_t length) {
+        // Simulates mapping an EFI file into the VRAM at the reset vector location
+        uint32_t copy_len = (length < 1024) ? length : 1024;
+        for (uint32_t i = 0; i < copy_len; ++i) {
+            simulated_rom[i] = payload[i];
+        }
+    }
+
+    uint8_t fetch_byte(uint64_t address) {
+        // If the address is within our simulated reset vector range
+        if (address >= 0xFFFFFFF0 && address < 0xFFFFFFF0 + 1024) {
+            return simulated_rom[address - 0xFFFFFFF0];
+        }
+        return 0x90; // Fallback NOP
     }
 
     static void handle_signal(const HardwareSignal& sig) {

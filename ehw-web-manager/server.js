@@ -3,6 +3,8 @@ const http = require('http');
 const WebSocket = require('ws');
 const path = require('path');
 const { spawn } = require('child_process');
+const multer = require('multer');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -10,15 +12,36 @@ const wss = new WebSocket.Server({ server });
 
 const PORT = process.env.PORT || 3000;
 
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        const dir = path.join(__dirname, 'virtual_drives');
+        if (!fs.existsSync(dir)){
+            fs.mkdirSync(dir);
+        }
+        cb(null, dir);
+    },
+    filename: (req, file, cb) => {
+        cb(null, file.originalname);
+    }
+});
+const upload = multer({ storage: storage });
+
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.post('/api/mount', upload.single('payload'), (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded.' });
+    }
+    res.json({ message: 'File mounted successfully', filename: req.file.filename });
+});
 
 wss.on('connection', (ws) => {
     console.log('Client connected to EHW Web Manager');
 
     ws.on('message', (message) => {
-        const command = message.toString();
-        if (command === 'START_VM') {
-            console.log('Received START_VM command');
+        const payload = JSON.parse(message.toString());
+        if (payload.command === 'START_VM') {
+            console.log(`Received START_VM command. Payload: ${payload.filename || 'default.fd'}`);
 
             // Send initial boot logs
             const logs = [
@@ -27,7 +50,7 @@ wss.on('connection', (ws) => {
                 "[+] Initiating 60,000 x86_64 Cores...",
                 "[+] Connecting 70 TPU Nodes & 50 LPU Clusters...",
                 "[+] Mounting 50PB NVMe Array...",
-                "[+] BIOS OVMF.fd Loaded at Reset Vector 0xFFFFFFF0.",
+                `[+] BIOS ${payload.filename || 'OVMF.fd'} Loaded at Reset Vector 0xFFFFFFF0.`,
                 "[+] Core sync achieved. Executing machine code..."
             ];
 

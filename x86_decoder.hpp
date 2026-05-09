@@ -3,13 +3,12 @@
 
 uint8_t fetch_byte(uint64_t physical_address) {
     if (EHW_MMU::global_instance) {
-        // Trigger a memory read event for the MMU
+        // Trigger a memory read event for the bus
         EHW_MMU::global_instance->handle_memory_io(physical_address, 0);
-    }
 
-    // For simulation, we always return a NOP (0x90) unless the address signifies an IO port
-    // or known stub value. A real decoder would map the physical address through the MMU
-    // page directory to fetch the byte.
+        // Fetch the actual mapped payload byte from the simulated ROM
+        return EHW_MMU::global_instance->fetch_byte(physical_address);
+    }
     return 0x90;
 }
 

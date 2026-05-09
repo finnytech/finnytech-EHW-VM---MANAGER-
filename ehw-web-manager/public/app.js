@@ -29,15 +29,47 @@ document.addEventListener('DOMContentLoaded', () => {
         statusField.innerText = "Status: Disconnected";
     };
 
-    startBtn.addEventListener('click', () => {
-        if (socket.readyState === WebSocket.OPEN) {
-            appendLog('> Sending START_VM signal to host...');
-            socket.send('START_VM');
-            statusField.innerText = "Status: Booting...";
-            startBtn.disabled = true;
-        } else {
+    const fileInput = document.getElementById('payload-upload');
+
+    startBtn.addEventListener('click', async () => {
+        if (socket.readyState !== WebSocket.OPEN) {
             appendLog('[ERROR] Cannot start VM. WebSocket is not open.');
+            return;
         }
+
+        const file = fileInput.files[0];
+        let filename = null;
+
+        if (file) {
+            appendLog(`> Uploading ${file.name} via Payload Bridge...`);
+            const formData = new FormData();
+            formData.append('payload', file);
+
+            try {
+                const response = await fetch('/api/mount', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    appendLog(`[SUCCESS] File mounted to VRAM MMU at 0xFFFFFFF0.`);
+                    filename = result.filename;
+                } else {
+                    appendLog(`[ERROR] Mount failed: ${result.error}`);
+                    return;
+                }
+            } catch (err) {
+                appendLog(`[ERROR] Upload exception: ${err.message}`);
+                return;
+            }
+        } else {
+            appendLog('> No file selected. Booting from default OVMF.fd stub.');
+        }
+
+        appendLog('> Sending START_VM signal to host...');
+        socket.send(JSON.stringify({ command: 'START_VM', filename: filename }));
+        statusField.innerText = "Status: Booting...";
+        startBtn.disabled = true;
     });
 
     function appendLog(message) {
