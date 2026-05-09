@@ -1,2 +1,8 @@
 ehw-web-manager/node_modules/
 BOOTX64.EFI
+tools/edk2/
+tools/linux/
+*.iso
+*.fd
+ehw-web-manager/virtual_drives/
+server.log

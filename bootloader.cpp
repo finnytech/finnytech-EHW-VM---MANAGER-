@@ -8,6 +8,8 @@
 #include "nvme_storage.hpp"
 #include "vmm_manager.hpp"
 #include "apic_controller.hpp"
+#include "pcie_root.hpp"
+#include "vga_device.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -42,6 +44,9 @@ EHW_MMU* EHW_MMU::global_instance = nullptr;
 static EHW_NVMeController global_nvme_controller;
 EHW_NVMeController* EHW_NVMeController::global_instance = nullptr;
 
+static EHW_PCIe_Root global_pcie_root;
+static EHW_VGA_Adapter global_vga_adapter;
+
 extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     (void)ImageHandle; // Unused
 
@@ -50,6 +55,8 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     EHW_LPUNode::global_instance = &global_lpu_node;
     EHW_MMU::global_instance = &global_mmu;
     EHW_NVMeController::global_instance = &global_nvme_controller;
+    EHW_PCIe_Root::global_instance = &global_pcie_root;
+    EHW_VGA_Adapter::global_instance = &global_vga_adapter;
 
     MainboardBus bus;
     PSU psu(&bus);
@@ -61,6 +68,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     bus.subscribe(EHW_LPUNode::handle_signal);
     bus.subscribe(EHW_MMU::handle_signal);
     bus.subscribe(EHW_NVMeController::handle_signal);
+    bus.subscribe(EHW_VGA_Adapter::handle_signal);
 
     EHW_VirtualMachine vmm;
     vmm.allocated_cores = 60000;
@@ -79,7 +87,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
         // Start halted, core 0 will wake up others or a broadcast will wake them up
     }
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: ACPI Hyper-Matrix Generated (60k Local APICs). Booting OS...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: PCIe Root Complex & VGA Framebuffer Online...\r\n");
 
     psu.turn_on();
 
