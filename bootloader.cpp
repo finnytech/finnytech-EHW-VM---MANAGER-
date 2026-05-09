@@ -11,6 +11,7 @@
 #include "pcie_root.hpp"
 #include "vga_device.hpp"
 #include "usb_xhci.hpp"
+#include "virtio_net.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -47,7 +48,8 @@ EHW_NVMeController* EHW_NVMeController::global_instance = nullptr;
 
 static EHW_PCIe_Root global_pcie_root;
 static EHW_VGA_Adapter global_vga_adapter;
-// global_usb pointer gets set dynamically during bootloader flow since it requires the bus
+static EHW_USB_Controller global_usb_controller;
+static EHW_VirtioNet global_virtio_net;
 
 extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     (void)ImageHandle; // Unused
@@ -59,15 +61,16 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     EHW_NVMeController::global_instance = &global_nvme_controller;
     EHW_PCIe_Root::global_instance = &global_pcie_root;
     EHW_VGA_Adapter::global_instance = &global_vga_adapter;
+    EHW_USB_Controller::global_instance = &global_usb_controller;
+    EHW_VirtioNet::global_instance = &global_virtio_net;
 
     MainboardBus bus;
     PSU psu(&bus);
     ClockGenerator clock(&bus);
     EHW_IOAPIC ioapic(&bus);
 
-    // Instantiate USB inside efi_main to grab local stack 'bus' pointer
-    EHW_USB_Controller usb_controller(&bus);
-    EHW_USB_Controller::global_instance = &usb_controller;
+    global_usb_controller.connect_bus(&bus);
+    global_virtio_net.connect_bus(&bus);
 
     bus.subscribe(EHW_CoreMatrix::handle_signal);
     bus.subscribe(EHW_TPUCluster::handle_signal);
@@ -75,6 +78,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     bus.subscribe(EHW_MMU::handle_signal);
     bus.subscribe(EHW_NVMeController::handle_signal);
     bus.subscribe(EHW_VGA_Adapter::handle_signal);
+    bus.subscribe(EHW_VirtioNet::handle_signal);
 
     EHW_VirtualMachine vmm;
     vmm.allocated_cores = 60000;
@@ -93,7 +97,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
         // Start halted, core 0 will wake up others or a broadcast will wake them up
     }
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: USB xHCI Controller Online. Pointer Lock Ready...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: Virtio-Net Gigabit Controller Online. Uplink established...\r\n");
 
     psu.turn_on();
 

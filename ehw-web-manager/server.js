@@ -81,6 +81,12 @@ wss.on('connection', (ws) => {
 
                 // Simulate VGA framebuffer updates being dispatched by the hardware matrix
                 setInterval(() => console.log("[VGA_FRAME_UPDATE]"), 1500);
+
+                // Simulate sporadic Network TX / RX events (Virtio-Net traffic)
+                setInterval(() => {
+                    if (Math.random() > 0.3) console.log("[NET_TX]");
+                    if (Math.random() > 0.5) console.log("[NET_RX]");
+                }, 400);
             `]);
 
             efiSimulatorProcess.stdout.on('data', (data) => {

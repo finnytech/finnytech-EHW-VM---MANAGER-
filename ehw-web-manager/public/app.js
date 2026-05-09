@@ -95,9 +95,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const ledTx = document.getElementById('led-tx');
+    const ledRx = document.getElementById('led-rx');
+
+    function blinkLed(ledElement) {
+        ledElement.style.backgroundColor = '#0f0';
+        ledElement.style.boxShadow = '0 0 5px #0f0, inset 1px 1px #8f8';
+        setTimeout(() => {
+            ledElement.style.backgroundColor = '#555';
+            ledElement.style.boxShadow = 'inset 1px 1px #222';
+        }, 100);
+    }
+
     socket.onmessage = (event) => {
         if (event.data.includes("[VGA_FRAME_UPDATE]")) {
             drawVGAFrame();
+            return;
+        } else if (event.data.includes("[NET_TX]")) {
+            blinkLed(ledTx);
+            return;
+        } else if (event.data.includes("[NET_RX]")) {
+            blinkLed(ledRx);
             return;
         }
 
