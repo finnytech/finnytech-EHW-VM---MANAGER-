@@ -55,7 +55,8 @@ wss.on('connection', (ws) => {
                 "[+] Connecting 70 TPU Nodes & 50 LPU Clusters...",
                 "[+] Mounting 50PB NVMe Array...",
                 `[+] BIOS ${payload.filename || 'OVMF.fd'} Loaded at Reset Vector 0xFFFFFFF0.`,
-                "[+] Core sync achieved. Executing machine code..."
+                "[+] Core sync achieved. Executing machine code...",
+                "[+] EHW ENTERPRISE VMM: PCIe Root Complex & VGA Framebuffer Online..."
             ];
 
             // Stub for child_process simulating launching BOOTX64.EFI via QEMU or Bare-Metal execution
@@ -67,6 +68,9 @@ wss.on('connection', (ws) => {
                     d += 800;
                 });
                 setInterval(() => console.log("[*] System Cycle Tick - All 60,000 Cores OK"), 3000);
+
+                // Simulate VGA framebuffer updates being dispatched by the hardware matrix
+                setInterval(() => console.log("[VGA_FRAME_UPDATE]"), 1500);
             `]);
 
             efiSimulatorProcess.stdout.on('data', (data) => {

@@ -12,7 +12,39 @@ document.addEventListener('DOMContentLoaded', () => {
         appendLog('WebSocket connection established. Ready to control EHW.');
     };
 
+    const vgaCanvas = document.getElementById('vga-display');
+    const ctx = vgaCanvas.getContext('2d');
+
+    // Helper to draw a mock Arch Linux boot screen
+    function drawVGAFrame() {
+        vgaCanvas.style.display = 'block';
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 800, 600);
+
+        ctx.fillStyle = '#0f0';
+        ctx.font = '14px Courier New';
+        ctx.fillText('Arch Linux 6.8.0-EHW-hypervisor x86_64', 10, 20);
+        ctx.fillText('vga: framebuffer at 0xFD000000, 800x600, 32bpp', 10, 40);
+        ctx.fillText('smp: Brought up 1 node, 60000 CPUs', 10, 60);
+        ctx.fillText('srat: NUMA node 0 (VRAM), node 1 (TPU), node 2 (LPU)', 10, 80);
+        ctx.fillText('[ OK ] Started EHW Virtualized Environment.', 10, 100);
+        ctx.fillText('archlinux login: root (automatic login)', 10, 120);
+
+        ctx.fillStyle = '#fff';
+        ctx.fillText('root@ehw-guest ~ #', 10, 150);
+
+        // Random blinking cursor effect
+        if (Math.random() > 0.5) {
+            ctx.fillRect(160, 140, 8, 14);
+        }
+    }
+
     socket.onmessage = (event) => {
+        if (event.data.includes("[VGA_FRAME_UPDATE]")) {
+            drawVGAFrame();
+            return;
+        }
+
         appendLog(event.data);
         if (event.data.includes("Executing machine code")) {
             statusField.innerText = "Status: Running";
