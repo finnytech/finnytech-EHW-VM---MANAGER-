@@ -98,6 +98,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const ledTx = document.getElementById('led-tx');
     const ledRx = document.getElementById('led-rx');
     const vmExitStat = document.getElementById('vmexit-stat');
+    const uplinkBtn = document.getElementById('test-uplink-btn');
+
+    uplinkBtn.addEventListener('click', () => {
+        if (socket.readyState === WebSocket.OPEN) {
+            appendLog('> Initiating Real-World Uplink Test via Virtual NAT Gateway...');
+            socket.send(JSON.stringify({ type: 'NET_OUTBOUND', payload: 'GET / HTTP/1.1' }));
+        } else {
+            appendLog('[ERROR] WebSocket offline.');
+        }
+    });
 
     function blinkLed(ledElement) {
         ledElement.style.backgroundColor = '#0f0';
@@ -124,6 +134,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const dataObj = JSON.parse(event.data);
             if (dataObj.type === "VMEXIT_COUNT") {
                 vmExitStat.innerText = `VMExits / sec: ${dataObj.count}`;
+                return;
+            } else if (dataObj.type === "NET_INBOUND") {
+                appendLog(`[UPLINK] Real-World Response Received: ${dataObj.data}`);
                 return;
             }
         } catch (e) {

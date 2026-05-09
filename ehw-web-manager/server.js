@@ -5,6 +5,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const multer = require('multer');
 const fs = require('fs');
+const https = require('https');
 
 const app = express();
 const server = http.createServer(app);
@@ -47,6 +48,27 @@ wss.on('connection', (ws) => {
                 return;
             } else if (payload.type === 'KEY') {
                 console.log(`[USB] Key ${payload.action}: code=${payload.code}`);
+                return;
+            } else if (payload.type === 'NET_OUTBOUND') {
+                // Simulate acting as a NAT Router for the EHW Guest OS
+                console.log(`[NET] Routing outbound internet request...`);
+                https.get('https://www.google.com', (res) => {
+                    let data = '';
+                    res.on('data', (chunk) => {
+                        data += chunk;
+                    });
+                    res.on('end', () => {
+                        console.log(`[NET] Response received. Relaying to EHW...`);
+                        if (ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({
+                                type: 'NET_INBOUND',
+                                data: data.substring(0, 50) + "..."
+                            }));
+                        }
+                    });
+                }).on('error', (err) => {
+                    console.log(`[NET] Routing Error: ${err.message}`);
+                });
                 return;
             }
 
