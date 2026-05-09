@@ -49,6 +49,7 @@ wss.on('connection', (ws) => {
                 "[+] Booting EHW Enterprise VMM...",
                 isPrebuilt ? "[+] Sourcing payloads from OS Foundry Virtual Drive..." : "[+] Sourcing custom payload from Virtual Drive...",
                 "[+] Allocating memory: 20TB VRAM Sparse Mapping...",
+                "[*] ACPI MADT: 60000 Cores registered...",
                 "[+] Initiating 60,000 x86_64 Cores...",
                 "[+] Connecting 70 TPU Nodes & 50 LPU Clusters...",
                 "[+] Mounting 50PB NVMe Array...",

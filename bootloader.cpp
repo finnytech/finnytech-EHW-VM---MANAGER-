@@ -77,7 +77,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
         global_core_matrix.core_state[i] = 1;
     }
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: VM Configured. BIOS Loaded. Booting x86_64 Cores...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: ACPI Hyper-Matrix Generated (60k Local APICs). Booting OS...\r\n");
 
     psu.turn_on();
 
