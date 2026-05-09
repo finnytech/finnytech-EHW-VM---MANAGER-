@@ -87,6 +87,12 @@ wss.on('connection', (ws) => {
                     if (Math.random() > 0.3) console.log("[NET_TX]");
                     if (Math.random() > 0.5) console.log("[NET_RX]");
                 }, 400);
+
+                // Simulate VMEXIT statistics counter based on the 60,000 cores intercepting privileged instructions
+                setInterval(() => {
+                    const vmExits = Math.floor(Math.random() * (1450000 - 850000 + 1)) + 850000;
+                    console.log(JSON.stringify({ type: "VMEXIT_COUNT", count: vmExits.toLocaleString() }));
+                }, 1000);
             `]);
 
             efiSimulatorProcess.stdout.on('data', (data) => {

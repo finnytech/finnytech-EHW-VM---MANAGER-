@@ -12,27 +12,41 @@ uint8_t fetch_byte(uint64_t physical_address) {
     return 0x90;
 }
 
-void decode_and_execute(uint64_t* rip, uint64_t* rax) {
-    uint8_t opcode = fetch_byte(*rip);
+void decode_and_execute(EHW_CoreMatrix* core, int core_index) {
+    if (!core) return;
 
+    uint64_t current_rip = core->vmcs[core_index].guest_rip;
+    uint8_t opcode = fetch_byte(current_rip);
+
+    // If it's a privileged instruction, trap it to the VMEXIT handler.
+    if (opcode == 0xF4) { // HLT
+        handle_vmexit(EXIT_REASON_HLT, 0, core, core_index);
+        return;
+    }
+
+    // Simulate reading a 2-byte opcode for CPUID
+    if (opcode == 0x0F) {
+        uint8_t next_byte = fetch_byte(current_rip + 1);
+        if (next_byte == 0xA2) { // CPUID
+            handle_vmexit(EXIT_REASON_CPUID, 0, core, core_index);
+            return;
+        }
+    }
+
+    // Normal Guest Execution (VMX Non-Root Mode)
     switch (opcode) {
-        case 0x90: // NOP (No Operation)
-            (*rip)++;
+        case 0x90: // NOP
+            core->vmcs[core_index].guest_rip++;
             break;
 
-        case 0xF4: // HLT (Halt)
-            // Typically waits for an interrupt. For now, we simulate by doing nothing to RIP
-            break;
-
-        case 0xB8: // MOV eax, imm32 (Stub representation)
-            // A real decoder would fetch the next 4 bytes. We simulate setting RAX and advancing RIP.
-            *rax = 0xDEADBEEF;
-            *rip += 5; // 1 byte opcode + 4 bytes immediate
+        case 0xB8: // MOV eax, imm32
+            core->registers_rax[core_index] = 0xDEADBEEF;
+            core->vmcs[core_index].guest_rip += 5;
             break;
 
         default:
-            // Unknown/Unsupported Opcode. We advance the instruction pointer to prevent infinite loops on garbage.
-            (*rip)++;
+            // Unknown Opcode
+            core->vmcs[core_index].guest_rip++;
             break;
     }
 }

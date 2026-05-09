@@ -97,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ledTx = document.getElementById('led-tx');
     const ledRx = document.getElementById('led-rx');
+    const vmExitStat = document.getElementById('vmexit-stat');
 
     function blinkLed(ledElement) {
         ledElement.style.backgroundColor = '#0f0';
@@ -117,6 +118,16 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (event.data.includes("[NET_RX]")) {
             blinkLed(ledRx);
             return;
+        }
+
+        try {
+            const dataObj = JSON.parse(event.data);
+            if (dataObj.type === "VMEXIT_COUNT") {
+                vmExitStat.innerText = `VMExits / sec: ${dataObj.count}`;
+                return;
+            }
+        } catch (e) {
+            // Not JSON, continue to append log
         }
 
         appendLog(event.data);
