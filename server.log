@@ -1,0 +1,4 @@
+EHW Retro Control Center running on http://localhost:3000
+Client connected to EHW Web Manager
+Client connected to EHW Web Manager
+Received START_VM command. Payload: EHW_BIOS.fd (Pre-built: true)

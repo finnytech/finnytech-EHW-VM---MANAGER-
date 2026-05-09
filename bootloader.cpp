@@ -1,39 +1,89 @@
-typedef unsigned short CHAR16;
+#include "ehw_core_matrix.hpp"
+#include "hardware_bus.hpp"
+#include "psu.hpp"
+#include "clock_gen.hpp"
+#include "tpu_cluster.hpp"
+#include "lpu_node.hpp"
+#include "mmu_vram.hpp"
+#include "nvme_storage.hpp"
+#include "vmm_manager.hpp"
+
+typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
 typedef void* EFI_HANDLE;
 
+extern "C" {
+    int _fltused = 0;
+}
+
 struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL {
-    void* Reset;
-    EFI_STATUS (*OutputString)(struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL* This, const CHAR16* String);
-    void* TestString;
-    void* QueryMode;
-    void* SetMode;
-    void* SetAttribute;
-    void* ClearScreen;
-    void* SetCursorPosition;
-    void* EnableCursor;
-    void* Mode;
+    void* Dummy; // Padding for Reset function pointer
+    EFI_STATUS (*OutputString)(EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL* This, const CHAR16* String);
 };
 
 struct EFI_SYSTEM_TABLE {
-    char Hdr[24];
-    CHAR16* FirmwareVendor;
-    unsigned int FirmwareRevision;
-    void* ConsoleInHandle;
-    void* ConIn;
-    void* ConsoleOutHandle;
+    char Dummy[64]; // Padding for preceding fields to reach ConOut
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL* ConOut;
 };
 
-extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
-    SystemTable->ConOut->OutputString(
-        SystemTable->ConOut, 
-        u"[+] EHW GOD-TIER HYPERVISOR: 60,000 Cores & Quintillion Transistors Standby...\r\n"
-    );
+static EHW_CoreMatrix global_core_matrix;
+EHW_CoreMatrix* EHW_CoreMatrix::global_instance = nullptr;
 
-    while (1) {
-        // Hardware Halt State
+static EHW_TPUCluster global_tpu_cluster;
+EHW_TPUCluster* EHW_TPUCluster::global_instance = nullptr;
+
+static EHW_LPUNode global_lpu_node;
+EHW_LPUNode* EHW_LPUNode::global_instance = nullptr;
+
+static EHW_MMU global_mmu;
+EHW_MMU* EHW_MMU::global_instance = nullptr;
+
+static EHW_NVMeController global_nvme_controller;
+EHW_NVMeController* EHW_NVMeController::global_instance = nullptr;
+
+extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
+    (void)ImageHandle; // Unused
+
+    EHW_CoreMatrix::global_instance = &global_core_matrix;
+    EHW_TPUCluster::global_instance = &global_tpu_cluster;
+    EHW_LPUNode::global_instance = &global_lpu_node;
+    EHW_MMU::global_instance = &global_mmu;
+    EHW_NVMeController::global_instance = &global_nvme_controller;
+
+    MainboardBus bus;
+    PSU psu(&bus);
+    ClockGenerator clock(&bus);
+
+    bus.subscribe(EHW_CoreMatrix::handle_signal);
+    bus.subscribe(EHW_TPUCluster::handle_signal);
+    bus.subscribe(EHW_LPUNode::handle_signal);
+    bus.subscribe(EHW_MMU::handle_signal);
+    bus.subscribe(EHW_NVMeController::handle_signal);
+
+    EHW_VirtualMachine vmm;
+    vmm.allocated_cores = 60000;
+    vmm.allocated_ram_mb = 20 * 1024 * 1024; // 20TB in MB
+
+    // Manual string copy since we don't have standard library strcpy
+    const char* bios = "OVMF.fd";
+    for (int i = 0; i < 8; ++i) {
+        vmm.bios_path[i] = bios[i];
     }
 
-    return 0; // Unreachable
+    vmm.load_bios_into_mmu(vmm.bios_path);
+
+    for (int i = 0; i < 60000; ++i) {
+        global_core_matrix.instruction_pointer[i] = 0xFFFFFFF0;
+        global_core_matrix.core_state[i] = 1;
+    }
+
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: VM Configured. BIOS Loaded. Booting x86_64 Cores...\r\n");
+
+    psu.turn_on();
+
+    while (1) {
+        clock.tick();
+    }
+
+    return 0;
 }

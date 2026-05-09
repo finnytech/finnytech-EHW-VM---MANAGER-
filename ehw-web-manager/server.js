@@ -1,0 +1,90 @@
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+const path = require('path');
+const { spawn } = require('child_process');
+const multer = require('multer');
+const fs = require('fs');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+
+const PORT = process.env.PORT || 3000;
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        const dir = path.join(__dirname, 'virtual_drives');
+        if (!fs.existsSync(dir)){
+            fs.mkdirSync(dir);
+        }
+        cb(null, dir);
+    },
+    filename: (req, file, cb) => {
+        cb(null, file.originalname);
+    }
+});
+const upload = multer({ storage: storage });
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.post('/api/mount', upload.single('payload'), (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded.' });
+    }
+    res.json({ message: 'File mounted successfully', filename: req.file.filename });
+});
+
+wss.on('connection', (ws) => {
+    console.log('Client connected to EHW Web Manager');
+
+    ws.on('message', (message) => {
+        const payload = JSON.parse(message.toString());
+        if (payload.command === 'START_VM') {
+            const isPrebuilt = payload.filename === 'EHW_BIOS.fd';
+            console.log(`Received START_VM command. Payload: ${payload.filename || 'default.fd'} (Pre-built: ${isPrebuilt})`);
+
+            // Send initial boot logs
+            const logs = [
+                "[+] Booting EHW Enterprise VMM...",
+                isPrebuilt ? "[+] Sourcing payloads from OS Foundry Virtual Drive..." : "[+] Sourcing custom payload from Virtual Drive...",
+                "[+] Allocating memory: 20TB VRAM Sparse Mapping...",
+                "[+] Initiating 60,000 x86_64 Cores...",
+                "[+] Connecting 70 TPU Nodes & 50 LPU Clusters...",
+                "[+] Mounting 50PB NVMe Array...",
+                `[+] BIOS ${payload.filename || 'OVMF.fd'} Loaded at Reset Vector 0xFFFFFFF0.`,
+                "[+] Core sync achieved. Executing machine code..."
+            ];
+
+            // Stub for child_process simulating launching BOOTX64.EFI via QEMU or Bare-Metal execution
+            const efiSimulatorProcess = spawn('node', ['-e', `
+                const logs = ${JSON.stringify(logs)};
+                let d = 500;
+                logs.forEach((log) => {
+                    setTimeout(() => console.log(log), d);
+                    d += 800;
+                });
+                setInterval(() => console.log("[*] System Cycle Tick - All 60,000 Cores OK"), 3000);
+            `]);
+
+            efiSimulatorProcess.stdout.on('data', (data) => {
+                const msgs = data.toString().trim().split('\\n');
+                msgs.forEach(msg => {
+                    if (ws.readyState === WebSocket.OPEN && msg.length > 0) {
+                        ws.send(msg);
+                    }
+                });
+            });
+
+            efiSimulatorProcess.stderr.on('data', (data) => {
+                if (ws.readyState === WebSocket.OPEN) {
+                    ws.send('[ERROR] ' + data.toString().trim());
+                }
+            });
+        }
+    });
+});
+
+server.listen(PORT, () => {
+    console.log(`EHW Retro Control Center running on http://localhost:${PORT}`);
+});

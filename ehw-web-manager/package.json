@@ -1,0 +1,14 @@
+{
+  "name": "ehw-web-manager",
+  "version": "1.0.0",
+  "description": "EHW Retro Enterprise Control Center",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^2.1.1",
+    "ws": "^8.16.0"
+  }
+}
