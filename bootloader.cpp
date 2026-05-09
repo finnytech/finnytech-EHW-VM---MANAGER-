@@ -10,6 +10,7 @@
 #include "apic_controller.hpp"
 #include "pcie_root.hpp"
 #include "vga_device.hpp"
+#include "usb_xhci.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -46,6 +47,7 @@ EHW_NVMeController* EHW_NVMeController::global_instance = nullptr;
 
 static EHW_PCIe_Root global_pcie_root;
 static EHW_VGA_Adapter global_vga_adapter;
+// global_usb pointer gets set dynamically during bootloader flow since it requires the bus
 
 extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     (void)ImageHandle; // Unused
@@ -62,6 +64,10 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     PSU psu(&bus);
     ClockGenerator clock(&bus);
     EHW_IOAPIC ioapic(&bus);
+
+    // Instantiate USB inside efi_main to grab local stack 'bus' pointer
+    EHW_USB_Controller usb_controller(&bus);
+    EHW_USB_Controller::global_instance = &usb_controller;
 
     bus.subscribe(EHW_CoreMatrix::handle_signal);
     bus.subscribe(EHW_TPUCluster::handle_signal);
@@ -87,7 +93,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
         // Start halted, core 0 will wake up others or a broadcast will wake them up
     }
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: PCIe Root Complex & VGA Framebuffer Online...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: USB xHCI Controller Online. Pointer Lock Ready...\r\n");
 
     psu.turn_on();
 

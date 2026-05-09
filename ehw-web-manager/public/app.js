@@ -13,11 +13,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const vgaCanvas = document.getElementById('vga-display');
+    const vgaStatusText = document.getElementById('vga-status-text');
     const ctx = vgaCanvas.getContext('2d');
 
     // Helper to draw a mock Arch Linux boot screen
     function drawVGAFrame() {
         vgaCanvas.style.display = 'block';
+        vgaStatusText.style.display = 'block';
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, 800, 600);
 
@@ -36,6 +38,60 @@ document.addEventListener('DOMContentLoaded', () => {
         // Random blinking cursor effect
         if (Math.random() > 0.5) {
             ctx.fillRect(160, 140, 8, 14);
+        }
+    }
+
+    // Pointer Lock and Input Event Handling
+    let isLocked = false;
+
+    vgaCanvas.addEventListener('click', async () => {
+        if (!isLocked) {
+            try {
+                await vgaCanvas.requestPointerLock();
+            } catch (err) {
+                appendLog(`[ERROR] Pointer lock failed: ${err.message}`);
+            }
+        }
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+        if (document.pointerLockElement === vgaCanvas) {
+            isLocked = true;
+            vgaStatusText.style.color = '#008000';
+            vgaStatusText.innerText = 'Captured. Press ESC to release.';
+
+            document.addEventListener('mousemove', onMouseMove, false);
+            document.addEventListener('keydown', onKeyDown, false);
+            document.addEventListener('keyup', onKeyUp, false);
+        } else {
+            isLocked = false;
+            vgaStatusText.style.color = '#000';
+            vgaStatusText.innerText = 'Click screen to capture mouse/keyboard. Press ESC to release.';
+
+            document.removeEventListener('mousemove', onMouseMove, false);
+            document.removeEventListener('keydown', onKeyDown, false);
+            document.removeEventListener('keyup', onKeyUp, false);
+        }
+    }, false);
+
+    function onMouseMove(e) {
+        if (socket.readyState === WebSocket.OPEN) {
+            // Simplified button tracking mapping to 1, 2, 4. (For now we send 0 since we just track movement)
+            socket.send(JSON.stringify({ type: 'MOUSE', dx: e.movementX, dy: e.movementY, btn: 0 }));
+        }
+    }
+
+    function onKeyDown(e) {
+        e.preventDefault(); // Prevent browser shortcuts
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'KEY', code: e.keyCode, action: 'DOWN' }));
+        }
+    }
+
+    function onKeyUp(e) {
+        e.preventDefault(); // Prevent browser shortcuts
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'KEY', code: e.keyCode, action: 'UP' }));
         }
     }
 
