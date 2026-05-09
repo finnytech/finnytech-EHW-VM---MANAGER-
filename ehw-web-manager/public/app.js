@@ -30,6 +30,21 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const fileInput = document.getElementById('payload-upload');
+    const radioPrebuilt = document.getElementById('payload-prebuilt');
+    const radioCustom = document.getElementById('payload-custom');
+    const customUploadRow = document.getElementById('custom-upload-row');
+
+    radioPrebuilt.addEventListener('change', () => {
+        if (radioPrebuilt.checked) {
+            customUploadRow.style.display = 'none';
+        }
+    });
+
+    radioCustom.addEventListener('change', () => {
+        if (radioCustom.checked) {
+            customUploadRow.style.display = 'flex';
+        }
+    });
 
     startBtn.addEventListener('click', async () => {
         if (socket.readyState !== WebSocket.OPEN) {
@@ -37,33 +52,39 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const file = fileInput.files[0];
         let filename = null;
 
-        if (file) {
-            appendLog(`> Uploading ${file.name} via Payload Bridge...`);
-            const formData = new FormData();
-            formData.append('payload', file);
+        if (radioCustom.checked) {
+            const file = fileInput.files[0];
+            if (file) {
+                appendLog(`> Uploading ${file.name} via Payload Bridge...`);
+                const formData = new FormData();
+                formData.append('payload', file);
 
-            try {
-                const response = await fetch('/api/mount', {
-                    method: 'POST',
-                    body: formData
-                });
-                const result = await response.json();
-                if (response.ok) {
-                    appendLog(`[SUCCESS] File mounted to VRAM MMU at 0xFFFFFFF0.`);
-                    filename = result.filename;
-                } else {
-                    appendLog(`[ERROR] Mount failed: ${result.error}`);
+                try {
+                    const response = await fetch('/api/mount', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        appendLog(`[SUCCESS] Custom file mounted to VRAM MMU at 0xFFFFFFF0.`);
+                        filename = result.filename;
+                    } else {
+                        appendLog(`[ERROR] Mount failed: ${result.error}`);
+                        return;
+                    }
+                } catch (err) {
+                    appendLog(`[ERROR] Upload exception: ${err.message}`);
                     return;
                 }
-            } catch (err) {
-                appendLog(`[ERROR] Upload exception: ${err.message}`);
+            } else {
+                appendLog('[ERROR] Custom payload selected but no file chosen.');
                 return;
             }
         } else {
-            appendLog('> No file selected. Booting from default OVMF.fd stub.');
+            appendLog('> Using Pre-built FinnyTech EHW-OS & BIOS...');
+            filename = 'EHW_BIOS.fd';
         }
 
         appendLog('> Sending START_VM signal to host...');

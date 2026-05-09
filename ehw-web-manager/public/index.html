@@ -111,9 +111,17 @@
 
             <div class="main-panel">
                 <fieldset style="margin-bottom: 10px;">
-                    <legend>Payload Bridge</legend>
+                    <legend>Payload Selection</legend>
                     <div class="field-row">
-                        <label for="payload-upload">Mount BIOS/ISO File:</label>
+                        <input id="payload-prebuilt" type="radio" name="payload-type" value="prebuilt" checked>
+                        <label for="payload-prebuilt">Use Pre-built FinnyTech EHW-OS & BIOS</label>
+                    </div>
+                    <div class="field-row">
+                        <input id="payload-custom" type="radio" name="payload-type" value="custom">
+                        <label for="payload-custom">Upload Custom OS/BIOS</label>
+                    </div>
+                    <div class="field-row" id="custom-upload-row" style="display: none; margin-top: 10px;">
+                        <label for="payload-upload">Select File:</label>
                         <input id="payload-upload" type="file" accept=".fd,.iso" style="flex-grow: 1;">
                     </div>
                 </fieldset>

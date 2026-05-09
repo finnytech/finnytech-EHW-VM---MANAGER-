@@ -41,11 +41,13 @@ wss.on('connection', (ws) => {
     ws.on('message', (message) => {
         const payload = JSON.parse(message.toString());
         if (payload.command === 'START_VM') {
-            console.log(`Received START_VM command. Payload: ${payload.filename || 'default.fd'}`);
+            const isPrebuilt = payload.filename === 'EHW_BIOS.fd';
+            console.log(`Received START_VM command. Payload: ${payload.filename || 'default.fd'} (Pre-built: ${isPrebuilt})`);
 
             // Send initial boot logs
             const logs = [
                 "[+] Booting EHW Enterprise VMM...",
+                isPrebuilt ? "[+] Sourcing payloads from OS Foundry Virtual Drive..." : "[+] Sourcing custom payload from Virtual Drive...",
                 "[+] Allocating memory: 20TB VRAM Sparse Mapping...",
                 "[+] Initiating 60,000 x86_64 Cores...",
                 "[+] Connecting 70 TPU Nodes & 50 LPU Clusters...",
