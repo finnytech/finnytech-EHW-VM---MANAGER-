@@ -110,9 +110,12 @@
             </div>
 
             <div class="main-panel">
-                <canvas id="vga-display" width="800" height="600" style="background-color: black; border: inset 2px #fff; box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080; display: none; margin-bottom: 10px;"></canvas>
+                <div style="text-align: center;">
+                    <canvas id="vga-display" width="800" height="600" style="background-color: black; border: inset 2px #fff; box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080; display: none; margin: 0 auto; cursor: crosshair;"></canvas>
+                    <p id="vga-status-text" style="display: none; margin-top: 5px; font-weight: bold; color: #000;">Click screen to capture mouse/keyboard. Press ESC to release.</p>
+                </div>
 
-                <fieldset style="margin-bottom: 10px;">
+                <fieldset style="margin-bottom: 10px; margin-top: 10px;">
                     <legend>Payload Selection</legend>
                     <div class="field-row">
                         <input id="payload-prebuilt" type="radio" name="payload-type" value="prebuilt" checked>

@@ -39,9 +39,19 @@ wss.on('connection', (ws) => {
     console.log('Client connected to EHW Web Manager');
 
     ws.on('message', (message) => {
-        const payload = JSON.parse(message.toString());
-        if (payload.command === 'START_VM') {
-            const isPrebuilt = payload.filename === 'EHW_BIOS.fd';
+        try {
+            const payload = JSON.parse(message.toString());
+
+            if (payload.type === 'MOUSE') {
+                console.log(`[USB] Mouse moved: dx=${payload.dx}, dy=${payload.dy}, btn=${payload.btn}`);
+                return;
+            } else if (payload.type === 'KEY') {
+                console.log(`[USB] Key ${payload.action}: code=${payload.code}`);
+                return;
+            }
+
+            if (payload.command === 'START_VM') {
+                const isPrebuilt = payload.filename === 'EHW_BIOS.fd';
             console.log(`Received START_VM command. Payload: ${payload.filename || 'default.fd'} (Pre-built: ${isPrebuilt})`);
 
             // Send initial boot logs
@@ -82,11 +92,14 @@ wss.on('connection', (ws) => {
                 });
             });
 
-            efiSimulatorProcess.stderr.on('data', (data) => {
-                if (ws.readyState === WebSocket.OPEN) {
-                    ws.send('[ERROR] ' + data.toString().trim());
-                }
-            });
+                efiSimulatorProcess.stderr.on('data', (data) => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send('[ERROR] ' + data.toString().trim());
+                    }
+                });
+            }
+        } catch (e) {
+            console.error("Failed to parse websocket message", e);
         }
     });
 });
