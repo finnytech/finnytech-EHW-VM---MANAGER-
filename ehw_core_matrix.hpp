@@ -69,6 +69,8 @@ struct EHW_CoreMatrix {
     }
 };
 
+#include "virtio_net.hpp"
+
 // Implement handle_vmexit inline here so it sees EHW_CoreMatrix definition
 inline void handle_vmexit(uint32_t exit_reason, uint64_t exit_qualification, EHW_CoreMatrix* core, int core_index) {
     if (!core) return;
@@ -88,7 +90,11 @@ inline void handle_vmexit(uint32_t exit_reason, uint64_t exit_qualification, EHW
             break;
 
         case EXIT_REASON_IO_INSTRUCTION:
-            // Simulate Port I/O trap
+            // Simulate Port I/O trap. For Phase 14, we intercept the network TX I/O port.
+            if (EHW_VirtioNet::global_instance) {
+                uint8_t dummy_packet[] = { 0x08, 0x00 }; // Mock ethernet frame
+                EHW_VirtioNet::global_instance->route_packet_to_host(dummy_packet, sizeof(dummy_packet));
+            }
             core->vmcs[core_index].guest_rip += 1; // Simplification
             break;
 

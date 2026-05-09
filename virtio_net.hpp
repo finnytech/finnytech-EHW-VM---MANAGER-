@@ -62,6 +62,26 @@ struct EHW_VirtioNet {
         }
     }
 
+    void route_packet_to_host(uint8_t* payload, uint32_t length) {
+        // Stub: This simulates writing a raw packet directly onto the hardware bus
+        // to be caught by the hypervisor host system (the Web Backend).
+        if (bus) {
+            HardwareSignal sig;
+            sig.source_id = 0x1AF4;
+            sig.target_id = 0;
+            sig.pin_id = PIN_NET_TX;
+            // A real system would use DMA pointers. We use payload length for simulation.
+            sig.payload = length;
+            sig.voltage = 3.3f;
+            sig.state = 1;
+            bus->emit(sig);
+        }
+
+        volatile const uint8_t* dummy = payload;
+        (void)dummy;
+        asm volatile("" : : : "memory");
+    }
+
     static void handle_signal(const HardwareSignal& sig) {
         if (global_instance) {
             if (sig.pin_id == PIN_NET_RX && sig.state == 1) {
