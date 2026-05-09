@@ -7,6 +7,7 @@
 #include "mmu_vram.hpp"
 #include "nvme_storage.hpp"
 #include "vmm_manager.hpp"
+#include "apic_controller.hpp"
 
 typedef char16_t CHAR16;
 typedef unsigned long long EFI_STATUS;
@@ -53,6 +54,7 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
     MainboardBus bus;
     PSU psu(&bus);
     ClockGenerator clock(&bus);
+    EHW_IOAPIC ioapic(&bus);
 
     bus.subscribe(EHW_CoreMatrix::handle_signal);
     bus.subscribe(EHW_TPUCluster::handle_signal);
@@ -74,12 +76,15 @@ extern "C" EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemT
 
     for (int i = 0; i < 60000; ++i) {
         global_core_matrix.instruction_pointer[i] = 0xFFFFFFF0;
-        global_core_matrix.core_state[i] = 1;
+        // Start halted, core 0 will wake up others or a broadcast will wake them up
     }
 
     SystemTable->ConOut->OutputString(SystemTable->ConOut, u"[+] EHW ENTERPRISE VMM: ACPI Hyper-Matrix Generated (60k Local APICs). Booting OS...\r\n");
 
     psu.turn_on();
+
+    // Simulate initial wake up broadcast (INIT IPI) to start fetching BIOS instructions
+    ioapic.route_irq(1, 0xFFFFFFFF);
 
     while (1) {
         clock.tick();
